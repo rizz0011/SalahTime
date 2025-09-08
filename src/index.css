@@ -1,0 +1,177 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    /* Islamic-inspired color palette */
+    --background: 223 47% 98%;
+    --foreground: 180 25% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 180 25% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 180 25% 15%;
+
+    /* Primary: Deep teal/emerald */
+    --primary: 174 77% 25%;
+    --primary-foreground: 0 0% 98%;
+    --primary-light: 174 55% 35%;
+    --primary-glow: 174 77% 35%;
+
+    /* Secondary: Warm gold accent */
+    --secondary: 43 74% 66%;
+    --secondary-foreground: 180 25% 15%;
+
+    --muted: 223 25% 96%;
+    --muted-foreground: 180 15% 45%;
+
+    --accent: 174 40% 90%;
+    --accent-foreground: 174 77% 25%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 174 77% 25%;
+
+    /* Islamic-inspired gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(174 77% 25%), hsl(174 77% 35%));
+    --gradient-hero: linear-gradient(180deg, hsl(174 40% 96%), hsl(0 0% 100%));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(223 25% 98%));
+    --gradient-accent: linear-gradient(135deg, hsl(43 74% 66%), hsl(43 84% 76%));
+
+    /* Elegant shadows */
+    --shadow-soft: 0 4px 6px -1px hsl(174 40% 15% / 0.1), 0 2px 4px -1px hsl(174 40% 15% / 0.06);
+    --shadow-medium: 0 10px 15px -3px hsl(174 40% 15% / 0.1), 0 4px 6px -2px hsl(174 40% 15% / 0.05);
+    --shadow-large: 0 25px 50px -12px hsl(174 40% 15% / 0.15);
+    --shadow-prayer: 0 8px 32px hsl(174 77% 25% / 0.12);
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 180 25% 8%;
+    --foreground: 174 15% 85%;
+
+    --card: 180 25% 10%;
+    --card-foreground: 174 15% 85%;
+
+    --popover: 180 25% 10%;
+    --popover-foreground: 174 15% 85%;
+
+    --primary: 174 65% 45%;
+    --primary-foreground: 180 25% 8%;
+    --primary-light: 174 55% 55%;
+    --primary-glow: 174 65% 55%;
+
+    --secondary: 43 65% 55%;
+    --secondary-foreground: 180 25% 8%;
+
+    --muted: 180 15% 15%;
+    --muted-foreground: 174 10% 60%;
+
+    --accent: 180 15% 20%;
+    --accent-foreground: 174 65% 45%;
+
+    --destructive: 0 72% 50%;
+    --destructive-foreground: 174 15% 85%;
+
+    --border: 180 15% 20%;
+    --input: 180 15% 20%;
+    --ring: 174 65% 45%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(174 65% 35%), hsl(174 65% 45%));
+    --gradient-hero: linear-gradient(180deg, hsl(180 25% 12%), hsl(180 25% 8%));
+    --gradient-card: linear-gradient(145deg, hsl(180 25% 12%), hsl(180 25% 10%));
+    --gradient-accent: linear-gradient(135deg, hsl(43 65% 45%), hsl(43 75% 55%));
+
+    --shadow-soft: 0 4px 6px -1px hsl(0 0% 0% / 0.2), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+    --shadow-medium: 0 10px 15px -3px hsl(0 0% 0% / 0.3), 0 4px 6px -2px hsl(0 0% 0% / 0.2);
+    --shadow-large: 0 25px 50px -12px hsl(0 0% 0% / 0.4);
+    --shadow-prayer: 0 8px 32px hsl(174 65% 25% / 0.3);
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  .gradient-primary {
+    background: var(--gradient-primary);
+  }
+
+  .gradient-hero {
+    background: var(--gradient-hero);
+  }
+
+  .gradient-card {
+    background: var(--gradient-card);
+  }
+
+  .gradient-accent {
+    background: var(--gradient-accent);
+  }
+
+  .shadow-prayer {
+    box-shadow: var(--shadow-prayer);
+  }
+
+  .islamic-pattern {
+    background-image: radial-gradient(circle at 1px 1px, hsl(var(--primary) / 0.15) 1px, transparent 0);
+    background-size: 20px 20px;
+  }
+}
+
+@layer components {
+  .prayer-card {
+    @apply bg-white/80 backdrop-blur-sm border-0 shadow-prayer rounded-xl;
+    background: var(--gradient-card);
+  }
+
+  .hero-time {
+    @apply text-6xl md:text-7xl font-bold bg-gradient-to-r from-primary to-primary-light bg-clip-text text-transparent;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .prayer-time {
+    @apply text-2xl font-semibold text-primary;
+    font-variant-numeric: tabular-nums;
+  }
+}
