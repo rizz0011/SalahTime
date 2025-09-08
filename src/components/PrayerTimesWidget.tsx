@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Clock, MapPin, Calendar, Search, Loader2, Navigation, CheckSquare, BookOpen } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import QiblaFinder from './QiblaFinder';
@@ -32,6 +32,8 @@ interface LocationData {
 }
 
 const PrayerTimesWidget = () => {
+  // Dialog state for manual search
+  const [manualDialogOpen, setManualDialogOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [prayerTimes, setPrayerTimes] = useState<PrayerData | null>(null);
   const [location, setLocation] = useState<LocationData>({ city: '', country: '' });
@@ -131,10 +133,25 @@ const PrayerTimesWidget = () => {
         
         try {
           // Get location name from coordinates
+          // Fetch prayer times and location info
           const response = await fetch(
             `https://api.aladhan.com/v1/timings?latitude=${latitude}&longitude=${longitude}&method=2`
           );
-          
+          let cityName = '';
+          let countryName = '';
+          let areaName = '';
+          // Try to get city/country/area from reverse geocoding
+          try {
+            const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
+            if (geoRes.ok) {
+              const geoData = await geoRes.json();
+              cityName = geoData.address.city || geoData.address.town || geoData.address.village || '';
+              countryName = geoData.address.country || '';
+              areaName = geoData.address.suburb || geoData.address.neighbourhood || geoData.address.state || '';
+            }
+          } catch (e) {
+            // fallback: leave blank
+          }
           if (response.ok) {
             const data = await response.json();
             if (data.code === 200 && data.data) {
@@ -147,11 +164,11 @@ const PrayerTimesWidget = () => {
                 maghrib: timings.Maghrib,
                 isha: timings.Isha,
               });
-              
+              setLocation({ city: cityName, country: countryName, state: areaName });
               setAutoLocationEnabled(true);
               toast({
                 title: "Location detected! 📍",
-                description: "Prayer times updated for your current location",
+                description: `Prayer times updated for ${areaName ? areaName + ', ' : ''}${cityName ? cityName + ', ' : ''}${countryName}`,
               });
             }
           }
@@ -258,130 +275,191 @@ const PrayerTimesWidget = () => {
   }));
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-accent/20 via-background to-background">
+    <div className="min-h-screen bg-gradient-to-b from-[#0a183d] via-[#1a2747] to-background">
       {/* Hero Section */}
-      <div className="relative py-20 px-4">
-        <div className="absolute inset-0 islamic-pattern opacity-30"></div>
-        <div className="relative z-10 max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-6 py-2 bg-primary/10 rounded-full mb-8 animate-fade-in">
+      <div className="relative py-20 px-4 flex flex-col items-center justify-center">
+        <div className="absolute inset-0 islamic-pattern opacity-20 pointer-events-none"></div>
+        <div className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center">
+          <div className="inline-flex items-center gap-2 px-6 py-2 bg-primary/10 rounded-full mb-8 animate-fade-in shadow-lg">
             <Clock className="h-5 w-5 text-primary" />
-            <span className="text-primary font-medium">Prayer Times Tracker</span>
+            <span className="text-white font-medium">Prayer Times Tracker</span>
           </div>
-          
-          <h1 className="text-4xl md:text-6xl font-bold mb-4 animate-fade-in">
-            <span className="bg-gradient-to-r from-primary via-primary-light to-secondary bg-clip-text text-transparent">
-              Time for Salah
-            </span>
-          </h1>
-          
-          <div className="hero-time mb-2 animate-scale-in">
+
+          {/* Analog Clock */}
+          <div className="relative flex items-center justify-center mb-6">
+            <svg width="180" height="180" viewBox="0 0 180 180" className="drop-shadow-xl">
+              <defs>
+                <radialGradient id="clock-glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#fff" stopOpacity="0.7" />
+                  <stop offset="100%" stopColor="#2563eb" stopOpacity="0.2" />
+                </radialGradient>
+              </defs>
+              <circle cx="90" cy="90" r="80" fill="url(#clock-glow)" />
+              <circle cx="90" cy="90" r="70" fill="#101c3a" stroke="#2563eb" strokeWidth="2" />
+              {/* Hour marks */}
+              {[...Array(12)].map((_, i) => {
+                const angle = (i * 30) * Math.PI / 180;
+                const x1 = 90 + 60 * Math.sin(angle);
+                const y1 = 90 - 60 * Math.cos(angle);
+                const x2 = 90 + 68 * Math.sin(angle);
+                const y2 = 90 - 68 * Math.cos(angle);
+                return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#2563eb" strokeWidth="2" />;
+              })}
+              {/* Hour hand */}
+              <line
+                x1="90" y1="90"
+                x2={90 + 35 * Math.sin((currentTime.getHours() % 12 + currentTime.getMinutes() / 60) * 30 * Math.PI / 180)}
+                y2={90 - 35 * Math.cos((currentTime.getHours() % 12 + currentTime.getMinutes() / 60) * 30 * Math.PI / 180)}
+                stroke="#fff" strokeWidth="5" strokeLinecap="round"
+              />
+              {/* Minute hand */}
+              <line
+                x1="90" y1="90"
+                x2={90 + 55 * Math.sin((currentTime.getMinutes() + currentTime.getSeconds() / 60) * 6 * Math.PI / 180)}
+                y2={90 - 55 * Math.cos((currentTime.getMinutes() + currentTime.getSeconds() / 60) * 6 * Math.PI / 180)}
+                stroke="#60a5fa" strokeWidth="3" strokeLinecap="round"
+              />
+              {/* Second hand */}
+              <line
+                x1="90" y1="90"
+                x2={90 + 60 * Math.sin(currentTime.getSeconds() * 6 * Math.PI / 180)}
+                y2={90 - 60 * Math.cos(currentTime.getSeconds() * 6 * Math.PI / 180)}
+                stroke="#facc15" strokeWidth="2" strokeLinecap="round"
+              />
+              <circle cx="90" cy="90" r="6" fill="#2563eb" stroke="#fff" strokeWidth="2" />
+            </svg>
+          </div>
+
+          {/* Digital Time */}
+          {/* <div className="text-4xl md:text-5xl font-mono font-bold text-white mb-2 animate-scale-in drop-shadow-lg">
             {getCurrentTimeFormatted()}
-          </div>
-          
+          </div> */}
+          <div className="text-lg md:text-xl text-white mb-6 animate-fade-in">Never miss Namaz – Prayer is the key to Paradise.</div>
+
           {nextPrayer && (
-            <div className="inline-flex items-center gap-2 px-6 py-3 prayer-card animate-fade-in">
-              <span className="text-muted-foreground">Next prayer:</span>
-              <span className="font-semibold text-primary">{nextPrayer.name}</span>
-              <span className="text-muted-foreground">in</span>
-              <span className="font-bold text-secondary">{nextPrayer.timeLeft}</span>
-            </div>
+            <Card className="prayer-card animate-fade-in shadow-xl bg-white/90 border-2 border-primary/20 rounded-2xl px-8 py-5 flex flex-col items-center max-w-sm mx-auto">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-muted-foreground text-base">Next prayer:</span>
+                <span className="font-semibold text-primary text-lg">{nextPrayer.name}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground text-base">in</span>
+                <span className="font-bold text-secondary text-xl">{nextPrayer.timeLeft}</span>
+              </div>
+            </Card>
           )}
         </div>
       </div>
 
       {/* Location Search */}
-      <div className="max-w-2xl mx-auto px-4 mb-12">
-        <Card className="prayer-card p-6 animate-scale-in">
-          <div className="flex items-center gap-2 mb-4">
-            <MapPin className="h-5 w-5 text-primary" />
-            <h2 className="text-xl font-semibold">Set Your Location</h2>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <Input
-              placeholder="Enter city name"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="bg-background/50"
-              disabled={autoLocationEnabled}
-            />
-            <Input
-              placeholder="Enter country"
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              className="bg-background/50"
-              disabled={autoLocationEnabled}
-            />
-            <Input
-              placeholder="State/Province (optional)"
-              value={state}
-              onChange={(e) => setState(e.target.value)}
-              className="bg-background/50"
-              disabled={autoLocationEnabled}
-            />
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Button 
-              onClick={enableAutoLocation}
-              disabled={loading || autoLocationEnabled}
-              variant="outline"
-              className="gradient-primary text-white border-0 hover:opacity-90"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Detecting...
-                </>
-              ) : autoLocationEnabled ? (
-                <>
-                  <Navigation className="mr-2 h-4 w-4" />
-                  Location Enabled
-                </>
-              ) : (
-                <>
-                  <Navigation className="mr-2 h-4 w-4" />
-                  Auto-Detect Location
-                </>
-              )}
-            </Button>
-            
-            <Button 
-              onClick={fetchPrayerTimes}
-              disabled={loading || (!city.trim() || !country.trim())}
-              className="gradient-accent text-white border-0 hover:opacity-90"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Loading...
-                </>
-              ) : (
-                <>
-                  <Search className="mr-2 h-4 w-4" />
-                  Search Manually
-                </>
-              )}
-            </Button>
-          </div>
-        </Card>
+      <div className="max-w-2xl mx-auto px-4 mb-12 flex flex-col items-center gap-4 animate-scale-in">
+        <Button
+          onClick={enableAutoLocation}
+          disabled={loading || autoLocationEnabled}
+          variant="outline"
+          className="gradient-primary text-white border-0 hover:opacity-90 w-full max-w-xs"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Detecting...
+            </>
+          ) : autoLocationEnabled ? (
+            <>
+              <Navigation className="mr-2 h-4 w-4" />
+              Location Enabled
+            </>
+          ) : (
+            <>
+              <Navigation className="mr-2 h-4 w-4" />
+              Auto-Detect Location
+            </>
+          )}
+        </Button>
+        <Button
+          onClick={() => setManualDialogOpen(true)}
+          className="gradient-accent text-white border-0 hover:opacity-90 w-full max-w-xs"
+        >
+          <Search className="mr-2 h-4 w-4" />
+          Manual Search
+        </Button>
+        <Dialog open={manualDialogOpen} onOpenChange={setManualDialogOpen}>
+          <DialogContent className="max-w-md w-full p-0 bg-transparent border-0 shadow-none">
+            <Card className="p-6 mx-2 sm:mx-6">
+              <DialogHeader>
+                <DialogTitle>Manual Location Search</DialogTitle>
+              </DialogHeader>
+              <div className="flex flex-col gap-4 py-2">
+                <Input
+                  placeholder="Enter city name"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="bg-background/50"
+                />
+                <Input
+                  placeholder="Enter country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="bg-background/50"
+                />
+                <Input
+                  placeholder="State/Province (optional)"
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  className="bg-background/50"
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  onClick={() => {
+                    fetchPrayerTimes();
+                    setManualDialogOpen(false);
+                  }}
+                  disabled={loading || (!city.trim() || !country.trim())}
+                  className="gradient-accent text-white border-0 hover:opacity-90 w-full"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    <>Apply</>
+                  )}
+                </Button>
+                <DialogClose asChild>
+                  <Button variant="ghost" className="w-full">Cancel</Button>
+                </DialogClose>
+              </DialogFooter>
+            </Card>
+          </DialogContent>
+        </Dialog>
       </div>
+
 
       {/* Prayer Times Display */}
       {prayerTimes && (
         <div className="max-w-6xl mx-auto px-4 pb-20">
           <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold mb-2">Today's Prayer Times</h2>
-            <div className="flex items-center justify-center gap-2 text-muted-foreground">
-              <MapPin className="h-4 w-4" />
-              <span>{location.city}, {location.country}</span>
-              <Calendar className="h-4 w-4 ml-4" />
-              <span>{currentTime.toLocaleDateString('en-US', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}</span>
+            <h2 className="text-2xl font-bold mb-2 text-white">Today's Prayer Times</h2>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 text-white">
+              <span className="flex items-center gap-1">
+                <MapPin className="h-4 w-4" />
+                {location.state ? <span className="font-semibold text-primary">{location.state}</span> : null}
+                {location.state && (location.city || location.country) ? ', ' : ''}
+                {location.city}
+                {location.city && location.country ? ', ' : ''}
+                {location.country}
+              </span>
+              <span className="flex items-center gap-1 ml-0 sm:ml-4">
+                <Calendar className="h-4 w-4" />
+                {currentTime.toLocaleDateString('en-US', { 
+                  weekday: 'long', 
+                  year: 'numeric', 
+                  month: 'long', 
+                  day: 'numeric' 
+                })}
+              </span>
             </div>
           </div>
 
@@ -413,8 +491,7 @@ const PrayerTimesWidget = () => {
           {/* Additional Features Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8 mt-10">
             <QiblaFinder 
-              latitude={userCoordinates?.lat} 
-              longitude={userCoordinates?.lng} 
+           
             />
             <PrayerTracker />
             <IslamicCalendar />
